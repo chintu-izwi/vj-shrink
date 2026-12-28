@@ -41,6 +41,7 @@ try {
         "-f lavfi -i testsrc2=s=720x576:r=50:d=2 -vf interlace,setfield=tff -c:v mpeg2video -b:v 8M -flags +ildct+ilme `"$T\interlaced.mpg`""
         "-f lavfi -i testsrc2=s=1280x720:r=30:d=1 -vf format=yuv420p10le,setparams=colorspace=bt2020nc:color_primaries=bt2020:color_trc=arib-std-b67 -c:v libx265 -x265-params log-level=error `"$T\hdr.mp4`""
         "-f lavfi -i color=black:s=320x180:r=60:d=4.05 -f lavfi -i sine=d=4.05 -vf `"geq=lum='16+50*T':cb=128:cr=128`" $x264 -c:a aac `"$T\ramp.mp4`""
+        "-f lavfi -i color=c=0xC82828:s=640x360:r=30:d=1 -vf format=gbrp,zscale=matrix=ycgco:range=full,format=yuv420p $x264 -colorspace ycgco -color_range pc `"$T\ycgco.mp4`""
         "-f lavfi -i testsrc2=s=5120x720:r=30:d=1 $x264 `"$T\wide.mp4`""
     )
     Check (-not ($codes | Where-Object { $_ })) 'test videos made'
@@ -66,6 +67,9 @@ try {
         , @('colour: untagged HD to HAP', "$T\untagged.mp4", (Opt 'Smooth medium'), { Near (Get-Pixel $out 9 9) $red })
         , @('colour: untagged HD to H.264', "$T\untagged.mp4", (Opt 'Medium'), { (Near (Get-Pixel $out 9 9) $red) -and -not $i.Untagged })
         , @('colour: RGB to H.264', "$T\rgb.mov", (Opt 'Medium'), { Near (Get-Pixel $out 9 9) $red })
+        , @('colour: DXV High Quality (YCoCg) to H.264', "$T\ycgco.mp4", (Opt 'Medium'), { (Get-Info $c[1]).Ycgco -and (Near (Get-Pixel $out 9 9) $red) })
+        , @('colour: DXV High Quality (YCoCg) to HAP', "$T\ycgco.mp4", (Opt 'Smooth medium'), { Near (Get-Pixel $out 9 9) $red })
+        , @('colour: RGB to HAP', "$T\rgb.mov", (Opt 'Smooth medium'), { Near (Get-Pixel $out 9 9) $red })
         , @('interlaced', "$T\interlaced.mpg", (Opt 'Medium'), { -not $i.Interlaced -and $i.Fps -eq 25 })
         , @('phone HDR', "$T\hdr.mp4", (Opt 'Medium'), { -not $i.Hdr -and $i.W -eq 1280 })
         , @('make it loop: 60 fps', "$T\ramp.mp4", (Opt 'High quality' @{ Loop = $true; Audio = $true }), { $first = (Get-Pixel $out 9 9)[0]; $last = (Get-Pixel $out 9 9 3.03)[0]

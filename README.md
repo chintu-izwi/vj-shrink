@@ -41,7 +41,7 @@ It asks before it replaces a file, never leaves half a file behind, and tells yo
 
 ## Not tested yet
 
-Version 2.0 passes its own tests (`test.ps1`), but its files, above all **Resolume DXV**, have not been tried in Resolume itself yet. Try one video before you convert a whole folder.
+Version 2.0.1 passes its own tests (`test.ps1`), but its files, above all **Resolume DXV**, have not been tried in Resolume itself yet. Try one video before you convert a whole folder.
 
 ## Something wrong?
 

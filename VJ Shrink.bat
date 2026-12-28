@@ -5,7 +5,7 @@ set "VJ_SELF=%~f0"
 start "" powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -STA -Command "& ([scriptblock]::Create((Get-Content -LiteralPath $env:VJ_SELF -Raw)))"
 exit /b
 #>
-# VJ Shrink 2.0 - video converter for VJ loops (needs ffmpeg + ffprobe on PATH)
+# VJ Shrink 2.0.1 - video converter for VJ loops (needs ffmpeg + ffprobe on PATH)
 # Made by Chintu (https://github.com/chintu-izwi). MIT license.
 # Keep this file plain ASCII: Windows PowerShell reads it without an encoding mark.
 param([switch]$NoShow)  # test.ps1 loads the app with this: everything is built, no window opens
@@ -38,6 +38,7 @@ function Get-Info($in) {
     @{ Ok = $true; Index = $v.index; Codec = $v.codec_name; W = [int]$v.width; H = [int]$v.height; FpsN = $n; FpsD = $d; Fps = $n / $d
        Dur = $dur; Frames = [long]$v.nb_frames; Alpha = $alpha; Interlaced = $v.field_order -in 'tt', 'bb', 'tb', 'bt'
        Hdr = $v.color_transfer -in 'smpte2084', 'arib-std-b67'; Audio = [bool]@($p.streams | Where-Object codec_type -eq 'audio').Count
+       Ycgco = $v.color_space -eq 'ycgco'  # Resolume's DXV High Quality
        Untagged = -not $v.color_space -or $v.color_space -eq 'unknown'
        Decoder = if ($vpxAlpha) { "-c:v libvpx-$($v.codec_name) " -replace 'libvpx-vp8', 'libvpx' } else { '' } }  # only these read vp8/vp9 alpha
 }
@@ -65,6 +66,7 @@ function Get-Job($in, $out, $o, $info, [switch]$Sample) {
 
     $loop = $o.Loop -and -not $Sample -and $n -and $info.Dur -ge 1
     $f = @()
+    if ($info.Ycgco) { $f += 'zscale=matrixin=ycgco:rangein=full:matrix=gbr:range=full', $(if ($info.Alpha) { 'format=gbrap' } else { 'format=gbrp' }) }  # the scale filter cannot read these colours
     if ($info.Interlaced) { $f += 'bwdif=mode=send_frame' }
     if ($change -or $loop) { $f += "fps=$n/$d" }
     $scale = Get-Scale $o.Res $div
@@ -155,7 +157,7 @@ if (-not $ffmpeg) {
     return
 }
 
-$form = New-Object Windows.Forms.Form -Property @{ Text = 'VJ Shrink 2.0'; StartPosition = 'CenterScreen'; Font = New-Object Drawing.Font('Segoe UI', 9); AllowDrop = $true; KeyPreview = $true }
+$form = New-Object Windows.Forms.Form -Property @{ Text = 'VJ Shrink 2.0.1'; StartPosition = 'CenterScreen'; Font = New-Object Drawing.Font('Segoe UI', 9); AllowDrop = $true; KeyPreview = $true }
 $form.SuspendLayout()
 $form.AutoScaleDimensions = '96,96'; $form.AutoScaleMode = 'Dpi'; $form.ClientSize = '900,610'
 function Add-Ctl($type, $props) { $c = New-Object "Windows.Forms.$type" -Property $props; $form.Controls.Add($c); $c }
@@ -270,7 +272,7 @@ function Set-Busy($busy) {
     foreach ($c in $btnGo, $btnEst, $btnFiles, $btnFolder, $btnRemove, $btnClear, $btnCompare, $cbRes, $cbMode, $cbFps, $chkAudio, $chkLoop, $chkFast, $txtOut, $btnOut) { $c.Enabled = -not $busy }
     $btnStop.Enabled = $busy
     [void][VJ.Win]::SetThreadExecutionState($(if ($busy) { [uint32]2147483649 } else { [uint32]2147483648 }))  # the PC does not fall asleep halfway
-    if (-not $busy) { $form.Text = 'VJ Shrink 2.0'; $lblTime.Text = '' }
+    if (-not $busy) { $form.Text = 'VJ Shrink 2.0.1'; $lblTime.Text = '' }
 }
 
 function Get-Options { @{ Mode = $cbMode.Text; Res = $cbRes.Text.Trim(); Fps = $cbFps.Text; Audio = $chkAudio.Checked; Loop = $chkLoop.Checked; Fast = $chkFast.Checked } }
